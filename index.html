@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Auto Quiz Solver</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1050px;
+      margin: 0 auto;
+      display: grid;
+      gap: 20px;
+    }
+
+    header {
+      text-align: center;
+      padding: 8px 0;
+    }
+    header h1 { margin: 0 0 6px; font-size: 1.7rem; }
+    header p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .card-title { font-size: 1.12rem; font-weight: 700; margin: 0; }
+
+    .badge {
+      background: #dbeafe;
+      color: #1e40af;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .badge.ok { background: #dcfce7; color: #166534; }
+    .badge.warn { background: #fef3c7; color: #92400e; }
+    .badge.lock { background: #fee2e2; color: #991b1b; }
+
+    textarea, input[type="text"], input[type="password"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+      background: #fff;
+    }
+    textarea {
+      min-height: 165px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.85rem;
+      resize: vertical;
+    }
+    textarea:focus, input:focus { border-color: var(--primary); }
+
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #334155;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+      align-items: center;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 15px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.05s;
+    }
+    button:active { transform: scale(0.98); }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { background: #15803d; }
+    .btn-secondary { background: #e2e8f0; color: #334155; }
+    .btn-secondary:hover { background: #cbd5e1; }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+    .btn-danger:hover { background: #fecaca; }
+
+    .lock-box {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      padding: 16px;
+      border-radius: 10px;
+    }
+    .lock-box input { max-width: 280px; }
+
+    .sub-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .sub-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin: 0 0 8px;
+      color: #1e293b;
+    }
+
+    .hint { font-size: 0.83rem; color: var(--muted); margin: 0; }
+
+    .result-box {
+      background: #0f172a;
+      color: #38bdf8;
+      padding: 16px;
+      border-radius: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      word-break: break-all;
+    }
+
+    .detail-list { margin-top: 16px; display: grid; gap: 10px; }
+    .detail-item {
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--success);
+      border-radius: 8px;
+      padding: 12px;
+      background: #f8fafc;
+      font-size: 0.9rem;
+    }
+    .detail-item.unknown {
+      border-left-color: var(--danger);
+      background: #fef2f2;
+    }
+
+    .detail-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .ans-pill {
+      display: inline-block;
+      min-width: 32px;
+      text-align: center;
+      padding: 2px 10px;
+      border-radius: 6px;
+      background: var(--success);
+      color: #fff;
+    }
+    .detail-item.unknown .ans-pill { background: var(--danger); }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+      z-index: 999;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Auto Quiz Solver</h1>
+      <p>Giải trắc nghiệm theo Kho dữ liệu chuẩn JSON &bull; Xuất đáp án <code>["A","B","C"]</code></p>
+    </header>
+
+    <!-- BƯỚC 1: QUẢN TRỊ & NẠP KHO DỮ LIỆU (CẦN ADMIN CODE) -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">1. Kho dữ liệu câu hỏi &amp; đáp án (Admin Only)</h2>
+        <div>
+          <span id="dbStatus" class="badge warn">0 mục</span>
+          <span id="adminBadge" class="badge lock">Đang khóa</span>
+        </div>
+      </div>
+
+      <!-- CỔNG KHÓA ADMIN -->
+      <div id="adminLockGate" class="lock-box">
+        <input id="adminCodeInput" type="password" placeholder="Nhập Admin Code để nạp dữ liệu..." onkeydown="if(event.key==='Enter') unlockAdmin()" />
+        <button class="btn-primary" onclick="unlockAdmin()">Mở khóa Admin</button>
+        <span class="hint">Chỉ Admin mới có quyền nạp, chỉnh sửa hoặc xóa kho dữ liệu.</span>
+      </div>
+
+      <!-- NỘI DUNG SAU KHI MỞ KHÓA -->
+      <div id="adminContent" style="display:none;">
+        <!-- Nạp từ Remote API URL -->
+        <div class="sub-box">
+          <p class="sub-title">Nạp từ API / Raw JSON URL (Tùy chọn)</p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <input id="remoteApiUrl" type="text" style="flex:1; min-width:250px;" placeholder="https://raw.githubusercontent.com/.../data.json" />
+            <button class="btn-secondary" onclick="fetchRemoteDB()">Kéo dữ liệu từ API</button>
+          </div>
+        </div>
+
+        <!-- Dữ liệu JSON có cấu trúc -->
+        <div class="field">
+          <label for="dbJsonInput">Dữ liệu Kho chuẩn JSON (<code>[{"term":"...","detail":"..."}]</code>):</label>
+          <textarea id="dbJsonInput" placeholder='[
+  {
+    "term": "patent an invention",
+    "detail": "legally protect a new creation | đăng ký bằng sáng chế..."
+  }
+]'></textarea>
+        </div>
+
+        <div class="actions">
+          <button class="btn-primary" onclick="saveStructuredDB()">Xác nhận Nạp &amp; Lưu kho</button>
+          <button class="btn-secondary" onclick="fillSampleDB()">Nạp JSON mẫu</button>
+          <button class="btn-secondary" onclick="downloadDataJson()">Tải file data.json (để đẩy lên Git)</button>
+          <button class="btn-danger" onclick="clearDB()">Xóa kho</button>
+          <button class="btn-secondary" onclick="lockAdmin()">Khóa Admin</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- BƯỚC 2: NHẬP ĐỀ TRẮC NGHIỆM CÓ CẤU TRÚC -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">2. Nhập bài trắc nghiệm chuẩn JSON</h2>
+        <span id="quizCountBadge" class="badge">Sẵn sàng</span>
+      </div>
+
+      <div class="field">
+        <label for="quizJsonInput">Đầu vào Đề trắc nghiệm chuẩn JSON (<code>[{"stem":"...","options":["A","B","C","D"]}]</code>):</label>
+        <textarea id="quizJsonInput" placeholder='[
+  {
+    "stem": "mass-produced plastic items",
+    "options": ["...", "...", "...", "..."]
+  }
+]'></textarea>
+      </div>
+
+      <div class="actions">
+        <button class="btn-success" onclick="solveQuiz()">Giải trắc nghiệm ngay</button>
+        <button class="btn-secondary" onclick="fillSampleQuiz()">Dán đề JSON mẫu</button>
+        <button class="btn-secondary" onclick="document.getElementById('quizJsonInput').value=''">Xóa JSON đề</button>
+      </div>
+    </section>
+
+    <!-- BƯỚC 3: KẾT QUẢ -->
+    <section class="card" id="resultSection" style="display:none;">
+      <div class="card-header">
+        <h2 class="card-title">3. Kết quả</h2>
+        <button class="btn-primary" onclick="copyResultArray()">Copy mảng đáp án</button>
+      </div>
+      <div class="result-box" id="arrayOutput">[]</div>
+      <div id="detailList" class="detail-list"></div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const ADMIN_CODE = "Minh@14072009";
+    const STORAGE_DB_KEY = "structured_quiz_db_v3";
+
+    let database = [];
+    let lastResultArray = [];
+    let isAdminUnlocked = false;
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      const saved = localStorage.getItem(STORAGE_DB_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) {
+            database = parsed;
+            updateDBStatus();
+            return;
+          }
+        } catch (e) {}
+      }
+
+      // Tự động tải ./data.json nếu có đặt chung thư mục trên Git
+      try {
+        const res = await fetch("./data.json", { cache: "no-store" });
+        if (res.ok) {
+          const remote = await res.json();
+          database = validateDBArray(remote);
+          localStorage.setItem(STORAGE_DB_KEY, JSON.stringify(database));
+          updateDBStatus();
+        }
+      } catch (e) {}
+    });
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2500);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // --- ADMIN AUTH ---
+    function unlockAdmin() {
+      const code = document.getElementById("adminCodeInput").value;
+      if (code === ADMIN_CODE) {
+        isAdminUnlocked = true;
+        document.getElementById("adminLockGate").style.display = "none";
+        document.getElementById("adminContent").style.display = "block";
+        document.getElementById("adminBadge").textContent = "Đã mở khóa Admin";
+        document.getElementById("adminBadge").className = "badge ok";
+        if (database.length > 0) {
+          document.getElementById("dbJsonInput").value = JSON.stringify(database, null, 2);
+        }
+        showToast("Mở khóa Admin thành công!");
+      } else {
+        alert("Sai Admin Code! Không có quyền nạp dữ liệu.");
+      }
+    }
+
+    function lockAdmin() {
+      isAdminUnlocked = false;
+      document.getElementById("adminCodeInput").value = "";
+      document.getElementById("adminLockGate").style.display = "flex";
+      document.getElementById("adminContent").style.display = "none";
+      document.getElementById("adminBadge").textContent = "Đang khóa";
+      document.getElementById("adminBadge").className = "badge lock";
+    }
+
+    // --- VALIDATORS ---
+    function validateDBArray(arr) {
+      if (!Array.isArray(arr)) throw new Error("Dữ liệu Kho phải là một mảng JSON [...]");
+      return arr.map((item, idx) => {
+        if (!item || typeof item !== "object") {
+          throw new Error(`Mục số ${idx + 1} không phải Object hợp lệ.`);
+        }
+        if (!item.term || !item.detail) {
+          throw new Error(`Mục số ${idx + 1} bắt buộc phải có đủ "term" và "detail".`);
+        }
+        return {
+          term: String(item.term).trim(),
+          detail: String(item.detail).trim()
+        };
+      });
+    }
+
+    function validateQuizArray(arr) {
+      if (!Array.isArray(arr)) throw new Error("Đề trắc nghiệm phải là một mảng JSON [...]");
+      return arr.map((item, idx) => {
+        if (!item || typeof item !== "object") {
+          throw new Error(`Câu số ${idx + 1} không phải Object hợp lệ.`);
+        }
+        if (!item.stem || !Array.isArray(item.options) || item.options.length !== 4) {
+          throw new Error(`Câu số ${idx + 1} phải có "stem" và mảng "options" gồm đúng 4 phần tử.`);
+        }
+        return {
+          stem: String(item.stem).trim(),
+          options: item.options.map(o => String(o).trim())
+        };
+      });
+    }
+
+    function updateDBStatus() {
+      const el = document.getElementById("dbStatus");
+      el.textContent = `${database.length} mục`;
+      el.className = database.length > 0 ? "badge ok" : "badge warn";
+    }
+
+    // --- ADMIN DB ACTIONS ---
+    function saveStructuredDB() {
+      if (!isAdminUnlocked) return alert("Cần mở khóa Admin trước!");
+      const raw = document.getElementById("dbJsonInput").value.trim();
+      if (!raw) return alert("Ô JSON kho dữ liệu đang trống!");
+      try {
+        const parsed = JSON.parse(raw);
+        database = validateDBArray(parsed);
+        localStorage.setItem(STORAGE_DB_KEY, JSON.stringify(database));
+        updateDBStatus();
+        showToast(`Đã nạp thành công ${database.length} mục vào kho!`);
+      } catch (err) {
+        alert("Lỗi cấu trúc JSON Kho:\n" + err.message);
+      }
+    }
+
+    async function fetchRemoteDB() {
+      if (!isAdminUnlocked) return alert("Cần mở khóa Admin trước!");
+      const url = document.getElementById("remoteApiUrl").value.trim();
+      if (!url) return alert("Vui lòng nhập URL API hoặc link raw JSON!");
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const arr = Array.isArray(data) ? data : data.data;
+        const validated = validateDBArray(arr);
+        document.getElementById("dbJsonInput").value = JSON.stringify(validated, null, 2);
+        database = validated;
+        localStorage.setItem(STORAGE_DB_KEY, JSON.stringify(database));
+        updateDBStatus();
+        showToast(`Đã tải & nạp ${database.length} mục từ API!`);
+      } catch (err) {
+        alert("Lỗi khi kéo dữ liệu từ API:\n" + err.message);
+      }
+    }
+
+    function downloadDataJson() {
+      if (!isAdminUnlocked) return alert("Cần mở khóa Admin trước!");
+      if (database.length === 0) return alert("Kho dữ liệu đang trống!");
+      const blob = new Blob([JSON.stringify(database, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "data.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast("Đã tải file data.json!");
+    }
+
+    function clearDB() {
+      if (!isAdminUnlocked) return alert("Cần mở khóa Admin trước!");
+      database = [];
+      localStorage.removeItem(STORAGE_DB_KEY);
+      document.getElementById("dbJsonInput").value = "";
+      updateDBStatus();
+      showToast("Đã xóa toàn bộ kho dữ liệu!");
+    }
+
+    // --- MATCHING ENGINE ---
+    function normalizeText(str) {
+      return String(str || "")
+        .trim()
+        .toLowerCase()
+        .replace(/_{2,}/g, "___")
+        .replace(/\s+/g, " ");
+    }
+
+    function tokenSimilarity(a, b) {
+      const setA = new Set(normalizeText(a).split(/[^a-z0-9\u00C0-\u1EF9]+/).filter(Boolean));
+      const setB = new Set(normalizeText(b).split(/[^a-z0-9\u00C0-\u1EF9]+/).filter(Boolean));
+      if (setA.size === 0 || setB.size === 0) return 0;
+      let hit = 0;
+      for (const w of setA) if (setB.has(w)) hit++;
+      return hit / (setA.size + setB.size - hit);
+    }
+
+    function matchStringScore(queryStr, dbStr) {
+      const q = normalizeText(queryStr);
+      const d = normalizeText(dbStr);
+      if (!q || !d) return 0;
+      if (q === d) return 100;
+
+      const dParts = d.split("|").map(p => p.trim()).filter(Boolean);
+      const qParts = q.split("|").map(p => p.trim()).filter(Boolean);
+      for (const qp of qParts) {
+        if (dParts.includes(qp) && qp.length > 3) return 90;
+      }
+
+      if (d.includes(q) || q.includes(d)) {
+        const ratio = Math.min(q.length, d.length) / Math.max(q.length, d.length);
+        if (ratio > 0.45) return Math.round(70 + ratio * 20);
+      }
+      return Math.round(tokenSimilarity(q, d) * 80);
+    }
+
+    function findBestAnswer(question) {
+      const letters = ["A", "B", "C", "D"];
+      let best = { letter: "?", score: 0, matchedOptionText: "" };
+
+      for (const entry of database) {
+        const stemAsDetail = matchStringScore(question.stem, entry.detail);
+        const stemAsTerm = matchStringScore(question.stem, entry.term);
+
+        question.options.forEach((opt, idx) => {
+          if (stemAsDetail >= 55) {
+            const optAsTerm = matchStringScore(opt, entry.term);
+            if (optAsTerm >= 55) {
+              const total = (stemAsDetail + optAsTerm) / 2;
+              if (total > best.score) {
+                best = { letter: letters[idx], score: total, matchedOptionText: opt };
+              }
+            }
+          }
+          if (stemAsTerm >= 55) {
+            const optAsDetail = matchStringScore(opt, entry.detail);
+            if (optAsDetail >= 55) {
+              const total = (stemAsTerm + optAsDetail) / 2;
+              if (total > best.score) {
+                best = { letter: letters[idx], score: total, matchedOptionText: opt };
+              }
+            }
+          }
+        });
+      }
+      return best;
+    }
+
+    function solveQuiz() {
+      if (database.length === 0) {
+        return alert("Kho dữ liệu đang trống! Hãy nhờ Admin mở khóa và nạp kho dữ liệu trước.");
+      }
+
+      const rawJson = document.getElementById("quizJsonInput").value.trim();
+      if (!rawJson) return alert("Vui lòng nhập JSON đề trắc nghiệm ở Bước 2!");
+
+      let questions;
+      try {
+        questions = validateQuizArray(JSON.parse(rawJson));
+      } catch (err) {
+        return alert("Lỗi cấu trúc JSON Đề trắc nghiệm:\n" + err.message);
+      }
+
+      const results = questions.map(q => findBestAnswer(q));
+      lastResultArray = results.map(r => r.letter);
+
+      document.getElementById("resultSection").style.display = "block";
+      document.getElementById("arrayOutput").textContent = JSON.stringify(lastResultArray);
+      document.getElementById("quizCountBadge").textContent = `Đã giải ${questions.length} câu`;
+
+      const listEl = document.getElementById("detailList");
+      listEl.innerHTML = "";
+      questions.forEach((q, idx) => {
+        const res = results[idx];
+        const div = document.createElement("div");
+        div.className = "detail-item" + (res.letter === "?" ? " unknown" : "");
+        div.innerHTML = `
+          <div class="detail-top">
+            <span>Câu ${idx + 1}: ${escapeHtml(q.stem)}</span>
+            <span class="ans-pill">${res.letter}</span>
+          </div>
+          <div style="color:#475569; font-size:0.84rem;">
+            ${res.letter !== "?"
+              ? `Độ khớp: <b>${Math.round(res.score)}%</b> &rarr; Chọn (${res.letter}): <b>${escapeHtml(res.matchedOptionText)}</b>`
+              : `Không tìm thấy cặp khớp trong kho dữ liệu.`
+            }
+          </div>
+        `;
+        listEl.appendChild(div);
+      });
+
+      document.getElementById("resultSection").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function copyResultArray() {
+      const text = JSON.stringify(lastResultArray);
+      navigator.clipboard.writeText(text);
+      showToast(`Đã copy: ${text}`);
+    }
+
+    // --- DỮ LIỆU MẪU ---
+    function fillSampleDB() {
+      document.getElementById("dbJsonInput").value = JSON.stringify([
+        {
+          term: "find a globally binding solution to sth",
+          detail: "agree on a worldwide legal fix for sth | tìm ra một giải pháp ràng buộc toàn cầu cho vấn đề gì | Negotiators hope to __________________________________ plastic pollution before the end of the decade. | Các nhà đàm phán hy vọng tìm ra một giải pháp ràng buộc toàn cầu cho ô nhiễm nhựa trước cuối thập kỷ."
+        },
+        {
+          term: "patent an invention",
+          detail: "legally protect a new creation | đăng ký bằng sáng chế cho một phát minh | She _______________________ before showing the prototype to any investors. | Cô ấy đăng ký bằng sáng chế cho phát minh trước khi cho bất kỳ nhà đầu tư nào xem mẫu thử."
+        },
+        {
+          term: "mass-produced plastic items",
+          detail: "cheap plastic goods made in huge numbers | đồ nhựa sản xuất hàng loạt | In the 1950s, _______________________________ suddenly filled every kitchen in the country. | Vào thập niên 1950, đồ nhựa sản xuất hàng loạt bỗng tràn ngập mọi căn bếp trong nước."
+        }
+      ], null, 2);
+    }
+
+    function fillSampleQuiz() {
+      document.getElementById("quizJsonInput").value = JSON.stringify([
+        {
+          stem: "legally protect a new creation | đăng ký bằng sáng chế cho một phát minh | She _______________________ before showing the prototype to any investors. | Cô ấy đăng ký bằng sáng chế cho phát minh trước khi cho bất kỳ nhà đầu tư nào xem mẫu thử.",
+          options: [
+            "patent an invention",
+            "appeals to individual virtue",
+            "leave an unsightly mess",
+            "state-owned entities"
+          ]
+        },
+        {
+          stem: "mass-produced plastic items",
+          options: [
+            "get people talking about sth | khơi mào các cuộc thảo luận về điều gì | The exhibition aims to _______________________________ how cities can protect wildlife. | Triển lãm nhằm khơi mào các cuộc thảo luận về cách các thành phố có thể bảo vệ động vật hoang dã.",
+            "deal with sth yourself | tự mình giải quyết việc gì | Tired of waiting for the council, residents _________________________________ and organised weekly clean-ups. | Chán chờ chính quyền, cư dân đã tự mình giải quyết việc tái chế và tổ chức dọn rác hằng tuần.",
+            "cheap plastic goods made in huge numbers | đồ nhựa sản xuất hàng loạt | In the 1950s, _______________________________ suddenly filled every kitchen in the country. | Vào thập niên 1950, đồ nhựa sản xuất hàng loạt bỗng tràn ngập mọi căn bếp trong nước.",
+            "grasp how big the problem is | hiểu được quy mô của vấn đề | Satellite images helped the public __________________________________ as the forests disappeared. | Ảnh vệ tinh giúp công chúng hiểu được quy mô của vấn đề khi những cánh rừng biến mất."
+          ]
+        }
+      ], null, 2);
+    }
+  </script>
+</body>
+</html>
